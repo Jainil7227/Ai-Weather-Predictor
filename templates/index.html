@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Energy Forecasting Dashboard</title>
+
+  <!-- Bootstrap 5 -->
+  <link
+    href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css"
+    rel="stylesheet"
+  />
+  <!-- Bootstrap Icons -->
+  <link
+    href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css"
+    rel="stylesheet"
+  />
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.2/dist/chart.umd.min.js"></script>
+
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+
+<body>
+  <!-- ── Navbar ─────────────────────────────────────────────────────────── -->
+  <nav class="navbar navbar-dark navbar-custom px-4">
+    <span class="navbar-brand fw-bold fs-5">
+      <i class="bi bi-lightning-charge-fill text-warning me-2"></i>
+      AI-Powered Energy Consumption Forecasting
+    </span>
+    <span class="badge bg-success px-3 py-2" id="modelStatus">
+      <i class="bi bi-circle-fill me-1"></i> Model Ready
+    </span>
+  </nav>
+
+  <div class="container-fluid px-4 py-4">
+
+    <!-- ── KPI Cards ──────────────────────────────────────────────────────── -->
+    <div class="row g-3 mb-4">
+      <div class="col-6 col-md-3">
+        <div class="card kpi-card border-0 text-white" style="background:linear-gradient(135deg,#1565c0,#42a5f5)">
+          <div class="card-body">
+            <p class="kpi-label"><i class="bi bi-lightning me-1"></i>Current Prediction</p>
+            <h3 class="kpi-value" id="kpiCurrent">— kWh</h3>
+            <small>Selected hour</small>
+          </div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="card kpi-card border-0 text-white" style="background:linear-gradient(135deg,#2e7d32,#66bb6a)">
+          <div class="card-body">
+            <p class="kpi-label"><i class="bi bi-calendar-day me-1"></i>Daily Total</p>
+            <h3 class="kpi-value" id="kpiDaily">— kWh</h3>
+            <small>24-hour forecast</small>
+          </div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="card kpi-card border-0 text-dark" style="background:linear-gradient(135deg,#f57f17,#ffca28)">
+          <div class="card-body">
+            <p class="kpi-label"><i class="bi bi-arrow-up-circle me-1"></i>Peak Hour</p>
+            <h3 class="kpi-value" id="kpiPeak">—:00</h3>
+            <small>Highest usage</small>
+          </div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="card kpi-card border-0 text-white" style="background:linear-gradient(135deg,#00695c,#26a69a)">
+          <div class="card-body">
+            <p class="kpi-label"><i class="bi bi-arrow-down-circle me-1"></i>Off-Peak Hour</p>
+            <h3 class="kpi-value" id="kpiOffPeak">—:00</h3>
+            <small>Lowest usage</small>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Controls ───────────────────────────────────────────────────────── -->
+    <div class="card border-0 shadow-sm mb-4">
+      <div class="card-header section-header text-white fw-semibold">
+        <i class="bi bi-sliders me-2"></i>Forecast Controls
+      </div>
+      <div class="card-body">
+        <div class="row g-3 align-items-end">
+          <div class="col-md-3">
+            <label class="form-label fw-semibold">Hour of Day</label>
+            <select class="form-select" id="selHour"></select>
+          </div>
+          <div class="col-md-3">
+            <label class="form-label fw-semibold">Day of Week</label>
+            <select class="form-select" id="selDay">
+              <option value="0">Monday</option>
+              <option value="1">Tuesday</option>
+              <option value="2">Wednesday</option>
+              <option value="3">Thursday</option>
+              <option value="4">Friday</option>
+              <option value="5">Saturday</option>
+              <option value="6">Sunday</option>
+            </select>
+          </div>
+          <div class="col-md-3">
+            <label class="form-label fw-semibold">Month</label>
+            <select class="form-select" id="selMonth">
+              <option value="1">January</option>
+              <option value="2">February</option>
+              <option value="3">March</option>
+              <option value="4">April</option>
+              <option value="5">May</option>
+              <option value="6" selected>June</option>
+              <option value="7">July</option>
+              <option value="8">August</option>
+              <option value="9">September</option>
+              <option value="10">October</option>
+              <option value="11">November</option>
+              <option value="12">December</option>
+            </select>
+          </div>
+          <div class="col-md-3">
+            <button class="btn btn-primary w-100 py-2 fw-semibold" onclick="runForecast()">
+              <i class="bi bi-graph-up me-2"></i>Generate Forecast
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Charts ─────────────────────────────────────────────────────────── -->
+    <div class="row g-4 mb-4">
+      <div class="col-lg-8">
+        <div class="card border-0 shadow-sm h-100">
+          <div class="card-header section-header text-white fw-semibold">
+            <i class="bi bi-graph-up-arrow me-2"></i>24-Hour Energy Forecast
+          </div>
+          <div class="card-body">
+            <canvas id="chartHourly" height="120"></canvas>
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-4">
+        <div class="card border-0 shadow-sm h-100">
+          <div class="card-header section-header text-white fw-semibold">
+            <i class="bi bi-bar-chart-fill me-2"></i>Weekly Overview
+          </div>
+          <div class="card-body">
+            <canvas id="chartWeekly" height="220"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Weekly Table ───────────────────────────────────────────────────── -->
+    <div class="card border-0 shadow-sm mb-4">
+      <div class="card-header section-header text-white fw-semibold">
+        <i class="bi bi-table me-2"></i>Weekly Forecast Table
+      </div>
+      <div class="card-body p-0">
+        <div class="table-responsive">
+          <table class="table table-striped table-hover mb-0 align-middle">
+            <thead class="table-dark">
+              <tr>
+                <th>Day</th>
+                <th>Type</th>
+                <th>Daily Total (kWh)</th>
+                <th>Avg / Hour (kWh)</th>
+                <th>Peak (kWh)</th>
+                <th>Off-Peak (kWh)</th>
+                <th>Efficiency</th>
+              </tr>
+            </thead>
+            <tbody id="weeklyTableBody">
+              <tr><td colspan="7" class="text-center text-muted py-4">Click "Generate Forecast" to load data…</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Live API Tester ─────────────────────────────────────────────────── -->
+    <div class="card border-0 shadow-sm mb-4">
+      <div class="card-header section-header text-white fw-semibold">
+        <i class="bi bi-code-slash me-2"></i>Live API Tester — POST /predict
+      </div>
+      <div class="card-body">
+        <div class="row g-4">
+          <div class="col-md-5">
+            <label class="form-label fw-semibold">Request Body (JSON)</label>
+            <textarea class="form-control font-monospace" id="apiInput" rows="6">{
+  "hour": 14,
+  "day": 2,
+  "month": 6
+}</textarea>
+            <button class="btn btn-dark mt-3 px-4" onclick="callApi()">
+              <i class="bi bi-send me-2"></i>Send Request
+            </button>
+          </div>
+          <div class="col-md-7">
+            <label class="form-label fw-semibold">Response</label>
+            <pre class="api-response" id="apiResponse">// Response will appear here…</pre>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Project Info ───────────────────────────────────────────────────── -->
+    <div class="card border-0 shadow-sm">
+      <div class="card-header section-header text-white fw-semibold">
+        <i class="bi bi-info-circle me-2"></i>About This Project
+      </div>
+      <div class="card-body">
+        <div class="row g-4">
+          <div class="col-md-4">
+            <h6 class="fw-bold text-primary">AI Model</h6>
+            <p class="text-muted small">Multi-Layer Perceptron (MLP) Regressor trained on 2 years of hourly smart-grid data. Features: hour, day-of-week, month, weekend flag, cyclical hour encoding.</p>
+          </div>
+          <div class="col-md-4">
+            <h6 class="fw-bold text-success">API Endpoints</h6>
+            <ul class="text-muted small mb-0">
+              <li><code>POST /predict</code> — single prediction</li>
+              <li><code>GET /forecast?day=&amp;month=</code> — 24h forecast</li>
+              <li><code>GET /weekly-forecast?month=</code> — 7-day overview</li>
+              <li><code>GET /health</code> — health check</li>
+            </ul>
+          </div>
+          <div class="col-md-4">
+            <h6 class="fw-bold text-warning">Key Facts</h6>
+            <ul class="text-muted small mb-0">
+              <li>Global AI energy market → $60B by 2030</li>
+              <li>Google saved 40 % data-center energy with AI</li>
+              <li>70 % of India's power loss due to poor forecasting</li>
+              <li>AI + energy engineers earn 30–50 % more</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /container -->
+
+  <!-- Bootstrap JS -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+  <script>
+    // ── Init hour select ──────────────────────────────────────────────────
+    const selHour = document.getElementById('selHour');
+    for (let h = 0; h < 24; h++) {
+      const opt = document.createElement('option');
+      opt.value = h;
+      opt.text  = `${String(h).padStart(2, '0')}:00`;
+      if (h === 12) opt.selected = true;
+      selHour.appendChild(opt);
+    }
+
+    // ── Chart instances ───────────────────────────────────────────────────
+    let chartHourly = null;
+    let chartWeekly = null;
+
+    // ── Palette ───────────────────────────────────────────────────────────
+    const BLUE   = '#42a5f5';
+    const ORANGE = '#ffa726';
+    const GREEN  = '#66bb6a';
+    const RED    = '#ef5350';
+    const WEEKEND_COLOR = '#ff7043';
+
+    // ── Main forecast function ────────────────────────────────────────────
+    async function runForecast() {
+      const day   = parseInt(document.getElementById('selDay').value);
+      const month = parseInt(document.getElementById('selMonth').value);
+      const hour  = parseInt(document.getElementById('selHour').value);
+
+      try {
+        // 24-hour forecast
+        const resp24 = await fetch(`/forecast?day=${day}&month=${month}`);
+        const data24 = await resp24.json();
+
+        // Update KPI cards
+        document.getElementById('kpiDaily').textContent   = `${data24.total_daily} kWh`;
+        document.getElementById('kpiPeak').textContent    = `${data24.peak_hour}:00`;
+        document.getElementById('kpiOffPeak').textContent = `${data24.min_hour}:00`;
+
+        // Single-hour prediction
+        const respPred = await fetch('/predict', {
+          method:  'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body:    JSON.stringify({ hour, day, month }),
+        });
+        const pred = await respPred.json();
+        document.getElementById('kpiCurrent').textContent = `${pred.predicted_energy} kWh`;
+
+        // Render hourly chart
+        renderHourly(data24);
+
+        // Weekly chart & table
+        const respWeek = await fetch(`/weekly-forecast?month=${month}`);
+        const dataWeek = await respWeek.json();
+        renderWeekly(dataWeek);
+        renderWeeklyTable(dataWeek);
+
+      } catch (err) {
+        console.error('Forecast error', err);
+        alert('Could not fetch forecast. Is the Flask server running and the model trained?');
+      }
+    }
+
+    // ── Render 24h line chart ─────────────────────────────────────────────
+    function renderHourly(data) {
+      const labels = data.forecast.map(f => f.label);
+      const values = data.forecast.map(f => f.predicted_energy);
+
+      if (chartHourly) chartHourly.destroy();
+      const ctx = document.getElementById('chartHourly').getContext('2d');
+      chartHourly = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels,
+          datasets: [{
+            label: `Energy Forecast — ${data.day}, ${data.month} (kWh)`,
+            data:  values,
+            borderColor:     BLUE,
+            backgroundColor: 'rgba(66,165,245,0.12)',
+            fill:     true,
+            tension:  0.4,
+            pointRadius: 3,
+            pointHoverRadius: 6,
+          }],
+        },
+        options: {
+          responsive: true,
+          plugins: {
+            legend: { position: 'top' },
+            tooltip: {
+              callbacks: {
+                label: ctx => ` ${ctx.parsed.y.toFixed(2)} kWh`,
+              },
+            },
+          },
+          scales: {
+            y: {
+              title: { display: true, text: 'Energy (kWh)' },
+              beginAtZero: false,
+            },
+            x: { title: { display: true, text: 'Hour of Day' } },
+          },
+        },
+      });
+    }
+
+    // ── Render weekly bar chart ───────────────────────────────────────────
+    function renderWeekly(data) {
+      const days   = data.weekly_forecast.map(d => d.day.slice(0, 3));
+      const totals = data.weekly_forecast.map(d => d.daily_total);
+      const colors = data.weekly_forecast.map(d => d.is_weekend ? WEEKEND_COLOR : BLUE);
+
+      if (chartWeekly) chartWeekly.destroy();
+      const ctx = document.getElementById('chartWeekly').getContext('2d');
+      chartWeekly = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: days,
+          datasets: [{
+            label: 'Daily Total (kWh)',
+            data:  totals,
+            backgroundColor: colors,
+            borderRadius: 4,
+          }],
+        },
+        options: {
+          responsive: true,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                label: ctx => ` ${ctx.parsed.y.toFixed(0)} kWh`,
+              },
+            },
+          },
+          scales: {
+            y: { title: { display: true, text: 'kWh' }, beginAtZero: false },
+          },
+        },
+      });
+    }
+
+    // ── Render weekly table ───────────────────────────────────────────────
+    function renderWeeklyTable(data) {
+      const tbody  = document.getElementById('weeklyTableBody');
+      const totals = data.weekly_forecast.map(d => d.daily_total);
+      const maxVal = Math.max(...totals);
+      const minVal = Math.min(...totals);
+
+      tbody.innerHTML = data.weekly_forecast.map(d => {
+        const efficiency = Math.round(100 - ((d.daily_total - minVal) / (maxVal - minVal)) * 60);
+        const typeLabel  = d.is_weekend
+          ? '<span class="badge bg-warning text-dark">Weekend</span>'
+          : '<span class="badge bg-primary">Weekday</span>';
+        const rowClass   = d.is_weekend ? 'table-warning' : '';
+        return `
+          <tr class="${rowClass}">
+            <td class="fw-semibold">${d.day}</td>
+            <td>${typeLabel}</td>
+            <td>${d.daily_total.toLocaleString()} kWh</td>
+            <td>${d.avg_hourly} kWh</td>
+            <td class="text-danger fw-semibold">${d.peak} kWh</td>
+            <td class="text-success fw-semibold">${d.min} kWh</td>
+            <td>
+              <div class="progress" style="height:8px;min-width:80px">
+                <div class="progress-bar bg-success" style="width:${efficiency}%"></div>
+              </div>
+              <small class="text-muted">${efficiency}%</small>
+            </td>
+          </tr>`;
+      }).join('');
+    }
+
+    // ── Live API tester ───────────────────────────────────────────────────
+    async function callApi() {
+      const raw = document.getElementById('apiInput').value;
+      const out = document.getElementById('apiResponse');
+      try {
+        const body = JSON.parse(raw);
+        const resp = await fetch('/predict', {
+          method:  'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body:    JSON.stringify(body),
+        });
+        const data = await resp.json();
+        out.textContent = JSON.stringify(data, null, 2);
+        out.classList.remove('text-danger');
+      } catch (err) {
+        out.textContent = `Error: ${err.message}`;
+        out.classList.add('text-danger');
+      }
+    }
+
+    // Check model health on load
+    fetch('/health')
+      .then(r => r.json())
+      .then(d => {
+        const badge = document.getElementById('modelStatus');
+        if (!d.model_loaded) {
+          badge.className = 'badge bg-danger px-3 py-2';
+          badge.innerHTML = '<i class="bi bi-exclamation-triangle-fill me-1"></i> Model Not Loaded';
+        }
+      })
+      .catch(() => {});
+
+    // Initial forecast on page load
+    runForecast();
+  </script>
+</body>
+</html>

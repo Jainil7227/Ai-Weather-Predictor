@@ -1,0 +1,88 @@
+/* ── Base ──────────────────────────────────────────────────────────────── */
+*,
+*::before,
+*::after { box-sizing: border-box; }
+
+body {
+  background-color: #f0f2f5;
+  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  color: #212529;
+}
+
+/* ── Navbar ────────────────────────────────────────────────────────────── */
+.navbar-custom {
+  background: linear-gradient(135deg, #0d1b2a 0%, #155cc0 100%);
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.3);
+  min-height: 58px;
+}
+
+/* ── KPI Cards ─────────────────────────────────────────────────────────── */
+.kpi-card {
+  border-radius: 14px;
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.12);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+.kpi-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.18);
+}
+.kpi-label {
+  font-size: 0.78rem;
+  font-weight: 600;
+  opacity: 0.85;
+  margin-bottom: 4px;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+}
+.kpi-value {
+  font-size: 1.9rem;
+  font-weight: 700;
+  margin-bottom: 2px;
+  line-height: 1.1;
+}
+
+/* ── Section Headers ───────────────────────────────────────────────────── */
+.section-header {
+  background: linear-gradient(90deg, #1565c0, #42a5f5);
+  font-size: 0.9rem;
+  letter-spacing: 0.3px;
+  border-radius: 8px 8px 0 0 !important;
+}
+
+/* ── General Cards ─────────────────────────────────────────────────────── */
+.card {
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+/* ── API Response Box ──────────────────────────────────────────────────── */
+.api-response {
+  background: #1e1e1e;
+  color: #d4d4d4;
+  border-radius: 8px;
+  padding: 1rem 1.25rem;
+  font-size: 0.85rem;
+  min-height: 160px;
+  max-height: 260px;
+  overflow-y: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+/* ── Table ─────────────────────────────────────────────────────────────── */
+.table thead th {
+  font-size: 0.8rem;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+}
+
+/* ── Scrollbar styling (modern browsers) ───────────────────────────────── */
+::-webkit-scrollbar        { width: 6px; height: 6px; }
+::-webkit-scrollbar-track  { background: #f1f1f1; border-radius: 10px; }
+::-webkit-scrollbar-thumb  { background: #90a4ae; border-radius: 10px; }
+::-webkit-scrollbar-thumb:hover { background: #607d8b; }
+
+/* ── Responsive tweaks ─────────────────────────────────────────────────── */
+@media (max-width: 576px) {
+  .kpi-value { font-size: 1.4rem; }
+}
